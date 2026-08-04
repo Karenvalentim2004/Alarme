@@ -4,10 +4,9 @@ import {
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from "react-native";
-
-import DateTimePicker from "@react-native-community/datetimepicker";
 
 import Button from "@/components/Button";
 import {
@@ -21,9 +20,8 @@ import { requestPermissaoNotificacao } from "@/services/notifications";
 import { styles } from "./AppStyles";
 
 export default function App() {
-  const [horario, setHorario] = useState(new Date());
   const [horaAtual, setHoraAtual] = useState(new Date());
-  const [showPicker, setShowPicker] = useState(false);
+  const [horaTexto, setHoraTexto] = useState("");
   const [alarmes, setAlarmes] = useState<Alarme[]>([]);
 
   useEffect(() => {
@@ -42,6 +40,40 @@ export default function App() {
   }
 
   async function fnExecutar() {
+    const partes = horaTexto.split(":");
+
+    if (partes.length !== 2) {
+      Alert.alert(
+        "Erro",
+        "Digite a hora no formato HH:MM."
+      );
+      return;
+    }
+
+    const hora = Number(partes[0]);
+    const minuto = Number(partes[1]);
+
+    if (
+      isNaN(hora) ||
+      isNaN(minuto) ||
+      hora < 0 ||
+      hora > 23 ||
+      minuto < 0 ||
+      minuto > 59
+    ) {
+      Alert.alert(
+        "Erro",
+        "Horário inválido."
+      );
+      return;
+    }
+
+    const data = new Date();
+    data.setHours(hora);
+    data.setMinutes(minuto);
+    data.setSeconds(0);
+    data.setMilliseconds(0);
+
     const granted = await requestPermissaoNotificacao();
 
     if (!granted) {
@@ -52,8 +84,10 @@ export default function App() {
       return;
     }
 
-    await adicionarAlarme(horario);
+    await adicionarAlarme(data);
     await carregarListaAlarmes();
+
+    setHoraTexto("");
 
     Alert.alert(
       "Sucesso",
@@ -82,38 +116,19 @@ export default function App() {
       </View>
 
       <View style={styles.center}>
-        <Pressable
-          style={styles.timeButton}
-          onPress={() => setShowPicker(true)}
-        >
-          <Text style={styles.time}>
-            {horario.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </Text>
-        </Pressable>
+        <TextInput
+          style={styles.inputHora}
+          placeholder="00:00"
+          value={horaTexto}
+          onChangeText={setHoraTexto}
+          keyboardType="numbers-and-punctuation"
+          maxLength={5}
+        />
 
         <Text style={styles.subtitle}>
           Hora do alarme
         </Text>
       </View>
-
-      {showPicker && (
-        <DateTimePicker
-          value={horario}
-          mode="time"
-          is24Hour
-          display="spinner"
-          onChange={(event, date) => {
-            setShowPicker(false);
-
-            if (date) {
-              setHorario(date);
-            }
-          }}
-        />
-      )}
 
       <Button
         title="🕐 Definir Alarme"
