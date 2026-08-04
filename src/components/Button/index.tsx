@@ -15,7 +15,7 @@ type Props = TouchableOpacityProps & {
 
 export default function Button({
   title,
-  color = colors.purple[400],
+  color = colors.purple[500],
   ...rest
 }: Props) {
   return (
